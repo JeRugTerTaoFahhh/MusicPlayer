@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-add-at-once"
+description = "Enables the set_add_at_once command without any pre-configured scope."
+commands.allow = ["set_add_at_once"]
+
+[[permission]]
+identifier = "deny-set-add-at-once"
+description = "Denies the set_add_at_once command without any pre-configured scope."
+commands.deny = ["set_add_at_once"]

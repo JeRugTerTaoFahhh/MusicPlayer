@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <title>เก็บเพลงเข้าแอป</title>
+    <link rel="stylesheet" href="popup.css">
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body>
+    <h1>เก็บเพลงเข้าแอป</h1>
+    <label class="switch"><input id="on" type="checkbox"> เก็บวิดีโอที่เปิดค้างไว้ 45 วินาที</label>
+    <p id="status" role="status"></p>
+    <form id="pair" hidden>
+      <label for="token">รหัสจับคู่</label>
+      <p id="hint">ในแอปไปที่ ตั้งค่า แล้วกด "สร้างรหัสจับคู่"</p>
+      <div class="row">
+        <input id="token" autocomplete="off" spellcheck="false" aria-describedby="hint" required>
+        <button class="primary">จับคู่</button>
+      </div>
+    </form>
+    <div id="waiting" class="row" hidden>
+      <button id="send" type="button">ส่งตอนนี้</button>
+      <button id="clear" type="button">ล้างที่รอส่ง</button>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+/* Colours, corners and text size come from the theme in use: see `variables` in design.ts. */
+:root {
+  --font-ui: "Kodchasan", sans-serif;
+  --toy-metal: #9db0ad;
+  --toy-ink: #3a2406;
+  /* Fixed, so a warning about unreadable colours can itself be read. */
+  --warning-ground: #fff3d6;
+  --warning-text: #4a2c00;
+  --menu-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
+}

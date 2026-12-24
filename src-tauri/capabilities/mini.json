@@ -1,0 +1,24 @@
+{
+  "identifier": "mini",
+  "windows": [
+    "mini"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-boot",
+    "allow-next",
+    "allow-previous",
+    "allow-set-volume",
+    "allow-set-shuffle",
+    "allow-set-repeat",
+    "allow-save-progress",
+    "allow-playback-started",
+    "allow-playback-failed",
+    "allow-local-play",
+    "allow-local-pause",
+    "allow-local-seek",
+    "allow-tracks",
+    "allow-show-main"
+  ]
+}

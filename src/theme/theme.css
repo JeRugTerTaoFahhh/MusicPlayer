@@ -1,0 +1,92 @@
+@import "tailwindcss";
+@import "@fontsource/kodchasan/thai-400.css";
+@import "@fontsource/kodchasan/thai-600.css";
+@import "@fontsource/kodchasan/latin-400.css";
+@import "@fontsource/kodchasan/latin-600.css";
+@import "./tokens.css";
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-warning: var(--warning);
+  --color-player-empty: var(--player-empty);
+  --color-warning-ground: var(--warning-ground);
+  --color-warning-text: var(--warning-text);
+  --shadow-menu: var(--menu-shadow);
+  --radius-ui: var(--radius);
+  --font-sans: var(--font-ui);
+}
+
+@layer base {
+  html { font-size: var(--size); }
+  body { overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font-ui); line-height: 1.65; accent-color: var(--primary); }
+  button:enabled { cursor: pointer; }
+  p { text-wrap: pretty; }
+  h1 { font-size: 1.4rem; font-weight: 600; }
+  h2 { font-size: 1.1rem; font-weight: 600; }
+  :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  ::selection { background: var(--primary); color: var(--on-primary); }
+  input[type="color"] { padding: 0; background: none; overflow: hidden; }
+  input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type="color"]::-webkit-color-swatch { border: 0; }
+  input[type="range"] { height: 24px; appearance: none; background: none; }
+  input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--primary) var(--filled), var(--line) var(--filled)); }
+  input[type="range"]::-webkit-slider-thumb { width: 16px; height: 16px; margin-top: -5px; appearance: none; border-radius: 50%; background: var(--primary); }
+  input[type="range"]:disabled::-webkit-slider-thumb { visibility: hidden; }
+  * { scrollbar-color: var(--line) transparent; }
+}
+
+/* The player element never moves in the DOM: moving an iframe reloads it. Pages only
+   change this grid, so the song keeps playing and the player stays fully visible. */
+.shell { display: grid; height: 100vh; grid-template-columns: 88px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) var(--shelf); --shelf: 96px; }
+.shell > nav { grid-row: 1 / -2; }
+.shell > .shelf { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(216px, 1.4fr) minmax(0, 1fr); }
+.stage-picture { min-height: 270px; aspect-ratio: 16 / 9; }
+.mini .stage-picture { height: 100%; aspect-ratio: auto; }
+.stage { width: min(100%, max(480px, (100vh - var(--shelf) - 24px) * 16 / 9)); padding-top: 12px; }
+
+@media (min-width: 1080px) {
+  .shell { grid-template-rows: minmax(0, 1fr) var(--shelf); }
+  .shell[data-page="now"] { grid-template-columns: 88px minmax(0, 1.9fr) minmax(300px, 1fr); }
+  .shell:not([data-page="now"]) { grid-template-columns: 88px minmax(0, 1fr) 504px; }
+  .shell:not([data-page="now"]) .stage { grid-column: 3; padding-right: 24px; box-sizing: border-box; width: 504px; }
+  .shell:not([data-page="now"]) main { grid-column: 2; grid-row: 1; }
+}
+@media (max-width: 1079px) {
+  .stage { width: min(100%, 480px); margin-inline: auto; }
+}
+
+.notice { position: absolute; bottom: 12px; left: 12px; max-width: calc(100% - 24px); }
+
+/* In a narrow window the song name needs the room more than the snail does. */
+@media (max-width: 799px) { .shell > .shelf .character { display: none; } }
+
+/* A dot marks what is switched on, so it does not rest on colour alone. */
+.shelf [aria-pressed] { position: relative; }
+.shelf [aria-pressed="true"]::after { content: ""; position: absolute; bottom: 3px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+.shelf input[type="range"]::-webkit-slider-runnable-track { height: 4px; }
+.shelf input[type="range"]::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -4px; opacity: 0; }
+.shelf input[type="range"]:is(:hover, :focus-visible, :active)::-webkit-slider-thumb { opacity: 1; }
+
+/* Its height is also MINI_SHELF_REM in window.rs. */
+.mini { display: grid; height: 100vh; grid-template-rows: minmax(270px, 1fr) 7rem; }
+
+.character .body { fill: var(--toy); }
+.character .shell-tin { fill: var(--toy-shell); }
+.character .key-tin { fill: var(--toy-metal); }
+.character .ink { fill: var(--toy-ink); }
+.character .ink-line, .character .toy-line { fill: none; stroke: var(--toy-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.character .toy-line { stroke: var(--toy); stroke-width: 4; }
+.character .key { transform-box: fill-box; transform-origin: 50% 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Stepped like clockwork, and only while the window is in use. */
+  .character[data-winding="true"] .key { animation: wind 1.6s steps(8) infinite; }
+}
+@keyframes wind { 50% { transform: scaleX(-1); } }

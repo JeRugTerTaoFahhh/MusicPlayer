@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-delete-tracks"
+description = "Enables the delete_tracks command without any pre-configured scope."
+commands.allow = ["delete_tracks"]
+
+[[permission]]
+identifier = "deny-delete-tracks"
+description = "Denies the delete_tracks command without any pre-configured scope."
+commands.deny = ["delete_tracks"]

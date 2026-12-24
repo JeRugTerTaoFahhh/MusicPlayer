@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "design", "runtimeExecutable": "node", "runtimeArgs": ["node_modules/vite/bin/vite.js", "docs/design", "--port", "4310", "--strictPort"], "port": 4310 }
+  ]
+}

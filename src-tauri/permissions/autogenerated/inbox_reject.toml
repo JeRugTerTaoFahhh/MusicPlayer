@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-inbox-reject"
+description = "Enables the inbox_reject command without any pre-configured scope."
+commands.allow = ["inbox_reject"]
+
+[[permission]]
+identifier = "deny-inbox-reject"
+description = "Denies the inbox_reject command without any pre-configured scope."
+commands.deny = ["inbox_reject"]

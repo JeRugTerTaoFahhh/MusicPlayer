@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-replace-clip"
+description = "Enables the replace_clip command without any pre-configured scope."
+commands.allow = ["replace_clip"]
+
+[[permission]]
+identifier = "deny-replace-clip"
+description = "Denies the replace_clip command without any pre-configured scope."
+commands.deny = ["replace_clip"]

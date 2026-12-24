@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-spotify-compare"
+description = "Enables the spotify_compare command without any pre-configured scope."
+commands.allow = ["spotify_compare"]
+
+[[permission]]
+identifier = "deny-spotify-compare"
+description = "Denies the spotify_compare command without any pre-configured scope."
+commands.deny = ["spotify_compare"]

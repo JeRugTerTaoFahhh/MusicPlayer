@@ -1,0 +1,24 @@
+@font-face { font-family: Kodchasan; src: url(fonts/kodchasan-latin-400-normal.woff2); font-weight: 400; unicode-range: U+0000-0DFF, U+2000-206F; }
+@font-face { font-family: Kodchasan; src: url(fonts/kodchasan-latin-600-normal.woff2); font-weight: 600; unicode-range: U+0000-0DFF, U+2000-206F; }
+@font-face { font-family: Kodchasan; src: url(fonts/kodchasan-thai-400-normal.woff2); font-weight: 400; unicode-range: U+0E00-0E7F; }
+@font-face { font-family: Kodchasan; src: url(fonts/kodchasan-thai-600-normal.woff2); font-weight: 600; unicode-range: U+0E00-0E7F; }
+
+/* The app's "สวนตอนเช้า" and "สวนกลางคืน" themes. */
+:root { color-scheme: light; --bg: #d5e5da; --primary: #a03222; --on-primary: #ffffff; --text: #12332b; --edge: #3f5d53; }
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --bg: #12332b; --primary: #efb73e; --on-primary: #000000; --text: #f1eddc; --edge: #a5b3a5; }
+}
+
+[hidden] { display: none !important; }
+body { box-sizing: border-box; width: 320px; margin: 0; padding: 16px; display: grid; gap: 12px; background: var(--bg); color: var(--text); font: 15px/1.6 Kodchasan, sans-serif; accent-color: var(--primary); }
+h1 { margin: 0; font-size: 1.2rem; }
+p { margin: 0; text-wrap: pretty; }
+form { display: grid; gap: 4px; }
+form > label { font-weight: 600; }
+.switch { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.row { display: flex; gap: 8px; }
+input:not([type="checkbox"]), button { box-sizing: border-box; height: 40px; border: 1px solid var(--edge); border-radius: 8px; background: none; color: inherit; font: inherit; }
+input:not([type="checkbox"]) { flex: 1; min-width: 0; padding: 0 12px; }
+button { padding: 0 14px; cursor: pointer; }
+button.primary { border-color: var(--primary); background: var(--primary); color: var(--on-primary); font-weight: 600; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }

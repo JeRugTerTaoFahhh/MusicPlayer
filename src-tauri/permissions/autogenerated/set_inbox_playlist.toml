@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-inbox-playlist"
+description = "Enables the set_inbox_playlist command without any pre-configured scope."
+commands.allow = ["set_inbox_playlist"]
+
+[[permission]]
+identifier = "deny-set-inbox-playlist"
+description = "Denies the set_inbox_playlist command without any pre-configured scope."
+commands.deny = ["set_inbox_playlist"]

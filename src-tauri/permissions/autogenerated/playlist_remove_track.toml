@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-playlist-remove-track"
+description = "Enables the playlist_remove_track command without any pre-configured scope."
+commands.allow = ["playlist_remove_track"]
+
+[[permission]]
+identifier = "deny-playlist-remove-track"
+description = "Denies the playlist_remove_track command without any pre-configured scope."
+commands.deny = ["playlist_remove_track"]

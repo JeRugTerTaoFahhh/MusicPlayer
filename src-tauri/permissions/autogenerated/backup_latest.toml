@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-backup-latest"
+description = "Enables the backup_latest command without any pre-configured scope."
+commands.allow = ["backup_latest"]
+
+[[permission]]
+identifier = "deny-backup-latest"
+description = "Denies the backup_latest command without any pre-configured scope."
+commands.deny = ["backup_latest"]

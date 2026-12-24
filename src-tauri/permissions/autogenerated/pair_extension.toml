@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-pair-extension"
+description = "Enables the pair_extension command without any pre-configured scope."
+commands.allow = ["pair_extension"]
+
+[[permission]]
+identifier = "deny-pair-extension"
+description = "Denies the pair_extension command without any pre-configured scope."
+commands.deny = ["pair_extension"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-playback-failed"
+description = "Enables the playback_failed command without any pre-configured scope."
+commands.allow = ["playback_failed"]
+
+[[permission]]
+identifier = "deny-playback-failed"
+description = "Denies the playback_failed command without any pre-configured scope."
+commands.deny = ["playback_failed"]

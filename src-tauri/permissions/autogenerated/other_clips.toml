@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-other-clips"
+description = "Enables the other_clips command without any pre-configured scope."
+commands.allow = ["other_clips"]
+
+[[permission]]
+identifier = "deny-other-clips"
+description = "Denies the other_clips command without any pre-configured scope."
+commands.deny = ["other_clips"]

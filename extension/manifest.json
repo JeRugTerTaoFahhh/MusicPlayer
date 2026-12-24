@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "เก็บเพลงเข้าแอป",
+  "description": "ส่งวิดีโอ YouTube ที่เปิดค้างไว้ไปที่ \"เพลงใหม่\" ในแอปเพลงบนเครื่องนี้",
+  "version": "1.0",
+  "minimum_chrome_version": "120",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA41Y/D4uoi+soNyXjZcmr69rGzWh+5C4xTvUlfoVEqe33NSPla/5FrlhMpnoUcWCFAnybrIS+WKMRcZ90j/d56NOpG8Sz8XaOKwI+S+h4b9eEA279zIFTMSr5nZVrhHNfNDTOQuqckPyYHdATk8h6yzQCW5XuroshMeg0QG7gVXaoLmWkclnSNa64qxP/uAhPlLoEG6k+iPEn+B0NC9Cj9FcLeM85b/2g0Xt6odPIZeWqWESQIyrJ3S7HroxRkfvTrDfhH0ci8Xh/2tP2I7wgr3hmhpyiFD+AfOehTCEkhAoyuvoiobqkOWgUTgQuvWfVAE7yF83VJmEXvaE3qMCTIwIDAQAB",
+  "incognito": "not_allowed",
+  "permissions": [
+    "alarms",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://music.youtube.com/*",
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png"
+    }
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png"
+  }
+}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>เลือกดีไซน์ของแอปเพลง</title>
+<link rel="stylesheet" href="design.css">
+</head>
+<body>
+<header class="picker">
+  <h1>เลือกดีไซน์</h1>
+  <fieldset><legend>แบบ</legend>
+    <label><input type="radio" name="design" value="eraser" checked>ยางลบ</label>
+    <label><input type="radio" name="design" value="snail">หอยทากไขลาน</label>
+    <label><input type="radio" name="design" value="beanbag">ถุงถั่ว</label>
+  </fieldset>
+  <fieldset><legend>สถานะ</legend>
+    <label><input type="radio" name="state" value="playing" checked>เล่น</label>
+    <label><input type="radio" name="state" value="paused">หยุด</label>
+    <label><input type="radio" name="state" value="empty">คิวว่าง</label>
+    <label><input type="radio" name="state" value="error">ผิดพลาด</label>
+  </fieldset>
+  <fieldset><legend>ธีม</legend>
+    <label><input type="radio" name="scheme" value="light" checked>สว่าง</label>
+    <label><input type="radio" name="scheme" value="dark">มืด</label>
+  </fieldset>
+</header>
+<main>
+  <p class="note" id="idea"></p>
+  <div id="mock"></div>
+  <section class="sheet" id="sheet"></section>
+</main>
+<script type="module" src="design.js"></script>
+</body>
+</html>

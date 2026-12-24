@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-discord"
+description = "Enables the set_discord command without any pre-configured scope."
+commands.allow = ["set_discord"]
+
+[[permission]]
+identifier = "deny-set-discord"
+description = "Denies the set_discord command without any pre-configured scope."
+commands.deny = ["set_discord"]
