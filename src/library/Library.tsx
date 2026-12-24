@@ -5,9 +5,10 @@ import { Import } from "../imports/Import";
 import { Review } from "../imports/Review";
 import { ChooseColumns, SpotifyProgress, SpotifyStrip } from "../imports/Spotify";
 import { Button } from "../ui/controls";
-import { ConfirmItem, MenuItem } from "../ui/Menu";
+import { ConfirmItem, Menu, MenuItem } from "../ui/Menu";
 import { ChooseClip } from "./ChooseClip";
 import { fold, search } from "./search";
+import { savedSort, saveSort, sorted, sorts, type Sort } from "./sort";
 import { TrackMenu } from "./TrackMenu";
 import { TrackRow } from "./TrackRow";
 import { VirtualList } from "./VirtualList";
@@ -33,7 +34,8 @@ function Songs() {
   const folded = useMemo(() => new Map(tracks.map((t) => [t.id, fold(`${t.title} ${t.artist}`)])), [tracks]);
   const broken = useMemo(() => tracks.filter((t) => t.status !== "ok"), [tracks]);
   const [brokenOnly, setBrokenOnly] = useState(false);
-  const shown = brokenOnly && broken.length > 0 ? broken : tracks;
+  const [sort, setSort] = useState(savedSort);
+  const shown = useMemo(() => sorted(brokenOnly && broken.length > 0 ? broken : tracks, sort), [brokenOnly, broken, tracks, sort]);
   const found = useMemo(() => search(shown, (t) => folded.get(t.id)!, asked), [shown, folded, asked]);
   const empty = tracks.length === 0;
   /** Null unless songs are being picked. */
@@ -94,6 +96,13 @@ function Songs() {
             <Button onClick={() => pick(null)}>ยกเลิก</Button>
           </div>
         )}
+        {!picked && !empty && (
+          <Menu icon="sort" label={`เรียงตาม: ${sorts[sort]}`}>
+            {(close) => (Object.keys(sorts) as Sort[]).map((by) => (
+              <MenuItem key={by} chosen={by === sort} onSelect={() => { setSort(by); saveSort(by); close(); }}>{sorts[by]}</MenuItem>
+            ))}
+          </Menu>
+        )}
         {!picked && broken.length > 0 && (
           <Button title={brokenOnly ? "ดูทุกเพลง" : "ดูเฉพาะเพลงที่เล่นไม่ได้"} aria-pressed={brokenOnly} className="shrink-0 aria-pressed:bg-text/10 aria-pressed:font-semibold" onClick={() => setBrokenOnly(!brokenOnly)}>
             เล่นไม่ได้ {broken.length}
@@ -105,7 +114,7 @@ function Songs() {
       {(empty || unfinished || adding) && <Import />}
       {!empty && found.length === 0 && <p role="status" className="px-3 py-2">ไม่พบ "{asked}" ลองใช้คำที่สั้นลง</p>}
       {found.length > 0 && (
-        <VirtualList items={found} label="เพลงในคลัง" keyOf={(t) => t.id}>
+        <VirtualList key={sort} items={found} label="เพลงในคลัง" keyOf={(t) => t.id}>
           {(track, index) => (
             <TrackRow
               track={track} current={track.id === current} onPlay={() => actions.playFrom(found.map((t) => t.id), index)}

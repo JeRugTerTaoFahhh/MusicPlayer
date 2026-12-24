@@ -21,6 +21,7 @@ const paths = {
   open: <path d="M6 9.500l6 6 6-6" />,
   back: <path d="M15 5l-7 7 7 7" />,
   inbox: <path d="M4 13l3-8h10l3 8v6H4zM4 13h5q0 3 3 3t3-3h5" />,
+  sort: <path d="M7 5v14M3.500 15.500 7 19l3.500-3.500M13 7h7.500M13 12h5.500M13 17h3" />,
   search: <path d="M10.500 5a5.500 5.500 0 1 0 .1 0zM14.500 14.500l5 5" />,
   playlist: <path d="M4 7h16M4 12h9M4 17h7M19 18v-7l-3 1M17 19.500a2 1.500 0 1 0 0-.1" />,
   rename: <path d="M5 19l1-4L16 5l3 3L9 18zM14 7l3 3" />,
