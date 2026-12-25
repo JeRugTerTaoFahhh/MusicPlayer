@@ -548,12 +548,26 @@ pub fn spotify_search(handle: AppHandle, app: Shared) -> Result<Option<SpotifySu
             let tell = |error: Option<Error>| {
                 let _ = handle.emit("spotify-changed", json!({ "summary": spotify::summary(&app).ok().flatten(), "error": error }));
             };
-            let result = spotify::search_all(&app, &api, &|| tell(None));
+            let result = spotify::search_all(&app, &api, &|in_library| {
+                if in_library {
+                    let _ = handle.emit("library-changed", ());
+                    media::show(&handle);
+                }
+                tell(None);
+            });
             app.set_searching(false);
             tell(result.err());
         });
     }
     spotify::summary(&app)
+}
+
+/// Searches for every library song that has no clip.
+#[tauri::command(async)]
+pub fn find_missing_clips(handle: AppHandle, app: Shared) -> Result<Option<SpotifySummary>> {
+    app.api()?;
+    app.core().db.queue_missing_clips()?;
+    spotify_search(handle, app)
 }
 
 /// The search ends after the song it is on.

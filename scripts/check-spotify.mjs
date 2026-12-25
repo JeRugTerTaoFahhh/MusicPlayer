@@ -166,6 +166,36 @@ try {
   await app.click("เสร็จแล้ว", "main");
   await app.until(`!${panel}`);
 
+  // Library songs without a clip
+  writeFileSync(csv, "Track Name,Artist Name,Duration (ms)\nแสงจันทร์,วงทดสอบ,200000\nเพลงที่หาไม่เจอ,วงทดสอบ,200000\n");
+  await openCsv();
+  await app.click("เทียบกับคลัง", "main");
+  await app.until(`!!${panel}`);
+  await app.click("เพิ่มโดยไม่ค้น", "main");
+  await app.until(`document.querySelectorAll("main li").length === 9`);
+  await app.click("เล่นไม่ได้ 2", "main");
+  check("the cost of searching for all is shown first", await says("ประมาณ 2 ครั้ง"));
+  await app.size(620, 680);
+  await sleep(300);
+  await shot("44-search-all-620");
+  await app.size(1180, 720);
+  const spent = await searches();
+  await app.click("ค้นทั้งหมด", "main");
+  check("a song gets its clip at once", await app.until(`[...document.querySelectorAll("main button")].some((b) => b.textContent === "เล่นไม่ได้ 1")`));
+  check("an unclear song waits", (await says("หาคลิป รอตรวจ 1")) && (await searches()) - spent === 2, (await searches()) - spent);
+  check("a song that is waiting is not offered again", !(await app.eval(`document.querySelector("main").textContent.includes("ค้นทั้งหมด")`)));
+  await shot("45-search-all-done");
+  await app.click("ดูและทำต่อ", "main");
+  await says("หาคลิปให้เพลงในคลัง");
+  await shot("46-search-all-status");
+  await app.click("ตรวจ 1 เพลง", "main");
+  await app.until(`${heading} === "เพลงที่หาไม่เจอ"`);
+  await app.type("main form input", "https://youtu.be/Z4C82eyhwgU");
+  await app.click("ใช้ลิงก์นี้", "main");
+  await says("ตรวจครบแล้ว");
+  await app.click("กลับไปคลัง", "main");
+  check("every song has a clip now", await app.until(`document.querySelectorAll("main li").length === 9 && !document.querySelector("main").textContent.includes("เล่นไม่ได้")`));
+
   // Cancelling asks first
   writeFileSync(csv, "เพลง;ศิลปิน\nเพลงอื่น;วงอื่น\n");
   await openCsv();

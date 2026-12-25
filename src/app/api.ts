@@ -69,6 +69,12 @@ export interface SpotifySummary {
   review: number;
   search: number;
   skip: number;
+  /** How many come from a CSV. */
+  imported: number;
+  /** Library songs still waiting for a clip. */
+  clipless: number;
+  /** Songs from a CSV that YouTube was not searched for. */
+  unsearched: number;
   searching: boolean;
 }
 export interface Clip {
@@ -78,13 +84,15 @@ export interface Clip {
   durationMs: number | null;
   otherVersion: boolean;
 }
-/** A Spotify song the user has to decide about. */
+/** A song the user has to decide about. */
 export interface Question {
   id: number;
   title: string;
   artist: string;
   durationMs: number | null;
   trackId: number | null;
+  /** The library song that waits for the clip. */
+  forTrack: number | null;
   clips: Clip[];
 }
 export type Answer = { kind: "clip"; video_id: string } | { kind: "link"; url: string } | { kind: "library" | "search" | "skip" | "undo" };
@@ -208,6 +216,7 @@ export const api = {
   spotifyCompare: (columns: Columns) => invoke<SpotifySummary | null>("spotify_compare", { columns }),
   spotifySummary: () => invoke<SpotifySummary | null>("spotify_summary"),
   spotifySearch: () => invoke<SpotifySummary | null>("spotify_search"),
+  findMissingClips: () => invoke<SpotifySummary | null>("find_missing_clips"),
   spotifyStop: () => invoke<void>("spotify_stop"),
   spotifyQuestions: () => invoke<Question[]>("spotify_questions"),
   spotifyAnswer: (id: number, answer: Answer) => invoke<SpotifySummary | null>("spotify_answer", { id, answer }),

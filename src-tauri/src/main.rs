@@ -94,6 +94,7 @@ fn main() {
             commands::spotify_compare,
             commands::spotify_summary,
             commands::spotify_search,
+            commands::find_missing_clips,
             commands::spotify_stop,
             commands::spotify_questions,
             commands::spotify_answer,

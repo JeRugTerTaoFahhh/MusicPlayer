@@ -1,4 +1,5 @@
 //! Brings songs from a Spotify CSV into the library: first the library is searched, then YouTube.
+//! Library songs without a clip go through the same search.
 
 use crate::{
     db::spotify::{FoundClip, SpotifySong, SpotifySummary, Verdict},
@@ -74,15 +75,18 @@ fn judge(row: &Row, library: &[(i64, Clip)], config: &Config) -> Verdict {
 }
 
 /// Searches YouTube for every song that needs it, until done or stopped. Each result is saved at once.
-pub fn search_all(app: &App, api: &Api, changed: &dyn Fn()) -> Result<()> {
+/// `changed` is told whether the song is one of the library's.
+pub fn search_all(app: &App, api: &Api, changed: &dyn Fn(bool)) -> Result<()> {
     let config = config(app)?;
     while app.searching() {
         let Some(song) = app.core().db.next_to_search()? else { break };
         let wanted = Song::new(&song.title, &song.artist, song.duration_ms);
-        let clips = find(api, &matching::query(&song.title, &song.artist), &wanted, &config, &|_| true)?;
+        // A clip of another library song would be refused.
+        let taken = if song.for_track.is_some() { app.core().db.video_ids()? } else { HashSet::new() };
+        let clips = find(api, &matching::query(&song.title, &song.artist), &wanted, &config, &|id| !taken.contains(id))?;
         let chosen = clips.first().filter(|c| c.score >= config.accept).map(|c| c.video_id.clone());
         app.core().db.save_search(song.id, &clips, chosen.as_deref())?;
-        changed();
+        changed(song.for_track.is_some());
     }
     Ok(())
 }
@@ -262,13 +266,13 @@ mod tests {
             videos(&[video("live0000000", "Yellow (Live)", "Coldplay"), video("yellow00000", "Coldplay - Yellow (Official Video)", "Coldplay")]),
             error(403, "quotaExceeded"),
         ]);
-        assert_eq!(search_all(&app, &api(base), &|| {}).unwrap_err(), Error::Quota);
+        assert_eq!(search_all(&app, &api(base), &|_| {}).unwrap_err(), Error::Quota);
         assert!(first.join().unwrap()[0].contains("Coldplay"));
         assert_eq!(counts(&app), (1, 1, 1, 1));
 
         // The next day only the song that is left is searched.
         let (base, second) = server(vec![hits(&["other000000"]), videos(&[video("other000000", "ฝนตกไหม cover", "ใครก็ไม่รู้")])]);
-        search_all(&app, &api(base), &|| {}).unwrap();
+        search_all(&app, &api(base), &|_| {}).unwrap();
         assert_eq!(second.join().unwrap().len(), 2);
         assert_eq!(counts(&app), (1, 1, 2, 0));
 
@@ -284,6 +288,50 @@ mod tests {
 
         load(&app);
         assert_eq!(counts(&app), (0, 4, 0, 0));
+    }
+
+    #[test]
+    fn library_songs_without_a_clip_get_one() {
+        let app = App::for_test("missing");
+        load(&app);
+        app.core().db.commit_spotify(true).unwrap();
+        assert_eq!(summary(&app).unwrap(), None);
+        let before = app.core().db.tracks().unwrap();
+        assert!(before.iter().all(|t| t.status == "no_clip"));
+
+        app.core().db.add_test_video("taken");
+        for _ in 0..2 {
+            app.core().db.queue_missing_clips().unwrap();
+        }
+        let waiting = summary(&app).unwrap().unwrap();
+        assert_eq!((waiting.search, waiting.imported, waiting.unsearched), (3, 0, 0));
+        // Adding a file's songs without searching must not add these a second time.
+        app.core().db.commit_spotify(true).unwrap();
+        assert_eq!(app.core().db.tracks().unwrap().len(), 4);
+
+        let (base, asked) = server(vec![
+            hits(&["taken______", "yellow00000"]),
+            videos(&[video("taken______", "Coldplay - Yellow", "Coldplay"), video("yellow00000", "Coldplay - Yellow", "Coldplay")]),
+            hits(&["other000000"]),
+            videos(&[video("other000000", "ฝนตกไหม cover", "ใครก็ไม่รู้")]),
+            error(403, "quotaExceeded"),
+        ]);
+        assert_eq!(search_all(&app, &api(base), &|in_library| assert!(in_library)).unwrap_err(), Error::Quota);
+        assert_eq!(asked.join().unwrap().len(), 5);
+        let track = |id| app.core().db.track(id).unwrap().unwrap();
+        let yellow = track(before[0].id);
+        assert_eq!((yellow.title.as_str(), yellow.video_id.as_deref(), yellow.status.as_str()), ("Yellow", Some("yellow00000"), "ok"));
+        assert_eq!(counts(&app), (0, 0, 1, 1));
+
+        let song = questions(&app).unwrap().remove(0).song;
+        assert_eq!(song.for_track, Some(before[1].id));
+        answer(&app, song.id, Answer::Skip).unwrap();
+        answer(&app, song.id, Answer::Undo).unwrap();
+        answer(&app, song.id, Answer::Clip { video_id: "other000000".into() }).unwrap();
+        assert_eq!(track(before[1].id).video_id.as_deref(), Some("other000000"));
+        assert_eq!(counts(&app), (0, 0, 0, 1));
+        app.core().db.delete_tracks(&[before[2].id]).unwrap();
+        assert_eq!(summary(&app).unwrap(), None);
     }
 
     #[test]
@@ -307,7 +355,7 @@ mod tests {
         let app = App::for_test("refresh");
         load(&app);
         let (base, _server) = server(vec![hits(&["yellow00000"]), videos(&[video("yellow00000", "Coldplay - Yellow", "Coldplay")]), error(403, "quotaExceeded")]);
-        let _ = search_all(&app, &api(base), &|| {});
+        let _ = search_all(&app, &api(base), &|_| {});
         let gone = ["yellow00000".to_owned()];
         app.core().db.refresh_clips(&gone, &Default::default(), 0).unwrap();
         assert_eq!(counts(&app), (0, 1, 1, 2));
@@ -315,7 +363,7 @@ mod tests {
         app.core().db.cancel_spotify().unwrap();
         load(&app);
         let (base, _server) = server(vec![hits(&["yellow00000"]), videos(&[video("yellow00000", "Coldplay - Yellow", "Coldplay")]), error(403, "quotaExceeded")]);
-        let _ = search_all(&app, &api(base), &|| {});
+        let _ = search_all(&app, &api(base), &|_| {});
         let mut core = app.core();
         core.db.commit_spotify(false).unwrap();
         let renamed = crate::youtube::api::Video { title: "Yellow HD".into(), channel: "x".into(), duration_ms: Some(1), category_id: None, status: "ok" };

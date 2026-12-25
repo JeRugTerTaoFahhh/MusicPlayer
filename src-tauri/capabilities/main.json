@@ -60,6 +60,7 @@
     "allow-spotify-compare",
     "allow-spotify-summary",
     "allow-spotify-search",
+    "allow-find-missing-clips",
     "allow-spotify-stop",
     "allow-spotify-questions",
     "allow-spotify-answer",

@@ -1,9 +1,9 @@
 import { useDeferredValue, useMemo, useRef, useState } from "react";
 import type { Track } from "../app/api";
-import { actions, currentTrack, useStore } from "../app/store";
+import { actions, currentTrack, lacksClip, useStore } from "../app/store";
 import { Import } from "../imports/Import";
 import { Review } from "../imports/Review";
-import { ChooseColumns, SpotifyProgress, SpotifyStrip } from "../imports/Spotify";
+import { ChooseColumns, estimate, SpotifyProgress, SpotifyStrip } from "../imports/Spotify";
 import { Button } from "../ui/controls";
 import { ConfirmItem, Menu, MenuItem } from "../ui/Menu";
 import { ChooseClip } from "./ChooseClip";
@@ -33,6 +33,9 @@ function Songs() {
   const list = useRef<HTMLElement>(null);
   const folded = useMemo(() => new Map(tracks.map((t) => [t.id, fold(`${t.title} ${t.artist}`)])), [tracks]);
   const broken = useMemo(() => tracks.filter((t) => t.status !== "ok"), [tracks]);
+  const missing = useMemo(() => tracks.filter(lacksClip).length, [tracks]);
+  /** Songs without a clip that a search has already lined up. */
+  const waiting = useStore((s) => s.spotify?.clipless ?? 0);
   const [brokenOnly, setBrokenOnly] = useState(false);
   const [sort, setSort] = useState(savedSort);
   const shown = useMemo(() => sorted(brokenOnly && broken.length > 0 ? broken : tracks, sort), [brokenOnly, broken, tracks, sort]);
@@ -111,6 +114,12 @@ function Songs() {
         {!picked && !empty && !unfinished && <Button aria-expanded={adding} onClick={() => setAdding(!adding)}>{adding ? "ปิด" : "เพิ่มเพลง"}</Button>}
       </div>
       <SpotifyStrip />
+      {!picked && brokenOnly && missing > waiting && (
+        <div className="mx-3 mb-2 flex items-center gap-3 rounded-ui bg-surface py-1.5 pr-1.5 pl-4">
+          <p className="min-w-0 flex-1">{estimate(missing - waiting)}</p>
+          <Button primary className="shrink-0" onClick={actions.findMissingClips}>ค้นทั้งหมด</Button>
+        </div>
+      )}
       {(empty || unfinished || adding) && <Import />}
       {!empty && found.length === 0 && <p role="status" className="px-3 py-2">ไม่พบ "{asked}" ลองใช้คำที่สั้นลง</p>}
       {found.length > 0 && (

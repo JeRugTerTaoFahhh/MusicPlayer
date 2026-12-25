@@ -1,7 +1,7 @@
 import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import { startLook } from "../theme/look";
-import { api, explain, type Answer, type Columns, type Discord, type ImportSummary, type InboxItem, type InboxView, type LocalProblem, type PlayerView, type Playlist, type Repeat, type Sheet, type SpotifySummary, type Status, type Track } from "./api";
+import { api, explain, type Answer, type Columns, type Discord, type ImportSummary, type InboxItem, type InboxView, type LocalProblem, type PlayerView, type Playlist, type Question, type Repeat, type Sheet, type SpotifySummary, type Status, type Track } from "./api";
 import { isMini } from "./window";
 
 export type Page = "now" | "library" | "inbox" | "playlists" | "theme" | "settings";
@@ -84,6 +84,14 @@ const originText = (track: Track) => (lacksClip(track) ? "ยังไม่ม�
 export const byline = (track: Track) => [track.artist, originText(track)].filter(Boolean).join(", ");
 
 const setTracks = (tracks: Track[]) => set({ tracks, byId: new Map(tracks.map((t) => [t.id, t])) });
+
+/** After songs changed in Rust. A current song that just got its clip can be played. */
+async function refreshTracks() {
+  const before = currentTrack(get());
+  setTracks(await api.tracks());
+  const after = currentTrack(get());
+  if (before && after && lacksClip(before) && !lacksClip(after)) load({ ...get().player, positionMs: 0, wantsPlay: false });
+}
 
 let noticeTimer: number | undefined;
 /** Shows a message for a few seconds, or until the song plays if `stays`. */
@@ -184,6 +192,7 @@ export const actions = {
   async replaceClip(track: Track, url: string) {
     setTracks(await api.replaceClip(track.id, url));
     set({ task: null });
+    if (get().spotify) set({ spotify: await api.spotifySummary() });
     const { player } = get();
     const current = currentTrack(get())?.id === track.id;
     if (current) load({ ...player, positionMs: 0, wantsPlay: false });
@@ -293,14 +302,16 @@ export const actions = {
       set({ spotifyProblem: explain(error) });
     }
   },
+  findMissingClips: () => attempt(async () => set({ spotify: await api.findMissingClips(), spotifyProblem: "", task: null })),
   stopSpotifySearch: () => attempt(api.spotifyStop),
-  async answerSpotify(id: number, answer: Answer) {
-    set({ spotify: await api.spotifyAnswer(id, answer) });
+  async answerSpotify(song: Question, answer: Answer) {
+    set({ spotify: await api.spotifyAnswer(song.id, answer) });
+    if (song.forTrack !== null) await refreshTracks();
   },
   commitSpotify: (unsearched: boolean) =>
     attempt(async () => {
-      const { add = 0, search = 0 } = get().spotify ?? {};
-      const added = unsearched ? add + search : add;
+      const summary = get().spotify;
+      const added = summary ? summary.add + (unsearched ? summary.unsearched : 0) : 0;
       setTracks(await api.spotifyCommit(unsearched));
       set({ spotify: await api.spotifySummary() });
       say(added > 0 ? `เพิ่ม ${added} เพลงเข้าคลังแล้ว` : "");
@@ -414,5 +425,5 @@ export async function start() {
     set({ spotify: payload.summary, spotifyProblem: payload.error ? explain(payload.error) : "" }));
   await listen<InboxView>("inbox-changed", ({ payload }) => set({ inbox: payload }));
   await listen<Discord>("discord-changed", ({ payload }) => set({ discord: payload }));
-  await listen("library-changed", () => attempt(async () => setTracks(await api.tracks())));
+  await listen("library-changed", () => attempt(refreshTracks));
 }

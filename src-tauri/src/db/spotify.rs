@@ -1,6 +1,6 @@
-//! Songs from a Spotify CSV on their way into the library.
+//! Songs from a Spotify CSV on their way into the library, and library songs that wait for a clip.
 
-use super::{now, Db};
+use super::{give_video, now, Db};
 use crate::{error::Result, matching::Song, sheet::Row, youtube::api::Video};
 use rusqlite::{params, OptionalExtension, Transaction};
 use serde::Serialize;
@@ -22,6 +22,12 @@ pub struct SpotifySummary {
     pub review: i64,
     pub search: i64,
     pub skip: i64,
+    /// How many come from a CSV.
+    pub imported: i64,
+    /// Library songs still waiting for a clip.
+    pub clipless: i64,
+    /// Songs from a CSV that YouTube was not searched for.
+    pub unsearched: i64,
     pub searching: bool,
 }
 
@@ -33,6 +39,8 @@ pub struct SpotifySong {
     pub artist: String,
     pub duration_ms: Option<i64>,
     pub track_id: Option<i64>,
+    /// The library song that waits for the clip.
+    pub for_track: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -54,8 +62,10 @@ impl Row {
 }
 
 fn read_song(r: &rusqlite::Row) -> rusqlite::Result<SpotifySong> {
-    Ok(SpotifySong { id: r.get(0)?, title: r.get(1)?, artist: r.get(2)?, duration_ms: r.get(3)?, track_id: r.get(4)? })
+    Ok(SpotifySong { id: r.get(0)?, title: r.get(1)?, artist: r.get(2)?, duration_ms: r.get(3)?, track_id: r.get(4)?, for_track: r.get(5)? })
 }
+
+const SELECT_SONG: &str = "SELECT id, title, artist, duration_ms, track_id, for_track FROM spotify_songs";
 
 impl Db {
     /// The library song a Spotify song became in an earlier import.
@@ -97,32 +107,58 @@ impl Db {
         Ok(self.0.query_row(
             "SELECT count(*), count(*) FILTER (WHERE state = 'duplicate'), count(*) FILTER (WHERE state = 'review'),
                     count(*) FILTER (WHERE state = 'search'), count(*) FILTER (WHERE state = 'skip'),
-                    count(*) FILTER (WHERE state = 'add'), count(DISTINCT video_id) FILTER (WHERE state = 'add')
+                    count(*) FILTER (WHERE state = 'add'), count(DISTINCT video_id) FILTER (WHERE state = 'add'),
+                    count(*) FILTER (WHERE for_track IS NULL), count(*) FILTER (WHERE state = 'search' AND for_track IS NULL),
+                    count(*) FILTER (WHERE state <> 'skip' AND for_track IS NOT NULL)
              FROM spotify_songs",
             [],
             |r| {
                 let (all, duplicate): (i64, i64) = (r.get(0)?, r.get(1)?);
                 let (chosen, add): (i64, i64) = (r.get(5)?, r.get(6)?);
                 // Two rows that chose the same clip become one song.
-                let summary = SpotifySummary { add, duplicate: duplicate + chosen - add, review: r.get(2)?, search: r.get(3)?, skip: r.get(4)?, searching: false };
+                let summary = SpotifySummary {
+                    add,
+                    duplicate: duplicate + chosen - add,
+                    review: r.get(2)?,
+                    search: r.get(3)?,
+                    skip: r.get(4)?,
+                    imported: r.get(7)?,
+                    unsearched: r.get(8)?,
+                    clipless: r.get(9)?,
+                    searching: false,
+                };
                 Ok((all > 0).then_some(summary))
             },
         )?)
     }
 
+    /// Lines up every library song without a clip that is not lined up yet, in the library's order.
+    pub fn queue_missing_clips(&self) -> Result<()> {
+        self.0.execute(
+            "INSERT OR IGNORE INTO spotify_songs (title, artist, duration_ms, state, for_track)
+             SELECT title, replace(artist, ', ', ';'), duration_ms, 'search', id FROM tracks
+             WHERE id NOT IN (SELECT track_id FROM youtube_sources) AND id NOT IN (SELECT track_id FROM local_files)
+             ORDER BY id DESC",
+            [],
+        )?;
+        // One that was skipped is looked for again only when it is asked for again.
+        self.0.execute("UPDATE spotify_songs SET state = 'search' WHERE state = 'skip' AND for_track IS NOT NULL", [])?;
+        Ok(())
+    }
+
     pub fn next_to_search(&self) -> Result<Option<SpotifySong>> {
         Ok(self
             .0
-            .query_row("SELECT id, title, artist, duration_ms, track_id FROM spotify_songs WHERE state = 'search' ORDER BY id LIMIT 1", [], read_song)
+            .query_row(&format!("{SELECT_SONG} WHERE state = 'search' ORDER BY id LIMIT 1"), [], read_song)
             .optional()?)
     }
 
     pub fn spotify_song(&self, id: i64) -> Result<SpotifySong> {
-        Ok(self.0.query_row("SELECT id, title, artist, duration_ms, track_id FROM spotify_songs WHERE id = ?1", [id], read_song)?)
+        Ok(self.0.query_row(&format!("{SELECT_SONG} WHERE id = ?1"), [id], read_song)?)
     }
 
     pub fn songs_to_review(&self) -> Result<Vec<SpotifySong>> {
-        let mut statement = self.0.prepare("SELECT id, title, artist, duration_ms, track_id FROM spotify_songs WHERE state = 'review' ORDER BY id")?;
+        let mut statement = self.0.prepare(&format!("{SELECT_SONG} WHERE state = 'review' ORDER BY id"))?;
         let rows = statement.query_map([], read_song)?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
@@ -148,8 +184,8 @@ impl Db {
         for clip in clips {
             save_clip(&tx, song_id, clip)?;
         }
-        if let Some(video_id) = chosen {
-            choose(&tx, song_id, video_id)?;
+        if let Some(clip) = clips.iter().find(|c| Some(c.video_id.as_str()) == chosen) {
+            choose(&tx, song_id, clip)?;
         }
         Ok(tx.commit()?)
     }
@@ -158,7 +194,7 @@ impl Db {
     pub fn choose_clip(&mut self, song_id: i64, clip: &FoundClip) -> Result<()> {
         let tx = self.0.transaction()?;
         save_clip(&tx, song_id, clip)?;
-        choose(&tx, song_id, &clip.video_id)?;
+        choose(&tx, song_id, clip)?;
         Ok(tx.commit()?)
     }
 
@@ -176,7 +212,7 @@ impl Db {
             let mut chosen = tx.prepare(
                 "SELECT s.id, s.title, s.artist, c.video_id, iif(c.video_id IS NULL, s.duration_ms, c.duration_ms), c.category_id, c.fetched_at
                  FROM spotify_songs s LEFT JOIN spotify_clips c ON c.song_id = s.id AND c.video_id = s.video_id
-                 WHERE (s.state = 'add' AND c.video_id IS NOT NULL) OR (s.state = 'search' AND ?1) ORDER BY s.id DESC",
+                 WHERE (s.state = 'add' AND c.video_id IS NOT NULL) OR (s.state = 'search' AND s.for_track IS NULL AND ?1) ORDER BY s.id DESC",
             )?;
             let mut rows = chosen.query([unsearched])?;
             while let Some(r) = rows.next()? {
@@ -202,7 +238,7 @@ impl Db {
                 tx.execute("UPDATE spotify_songs SET track_id = ?2 WHERE id = ?1", params![r.get::<_, i64>(0)?, track])?;
             }
             if unsearched {
-                tx.execute("UPDATE spotify_songs SET state = 'add' WHERE state = 'search'", [])?;
+                tx.execute("UPDATE spotify_songs SET state = 'add' WHERE state = 'search' AND for_track IS NULL", [])?;
             }
             let mut linked = tx.prepare("SELECT title, artist, spotify_id, track_id FROM spotify_songs WHERE state IN ('add', 'duplicate') AND track_id IS NOT NULL")?;
             let mut rows = linked.query([])?;
@@ -256,7 +292,12 @@ fn save_clip(tx: &Transaction, song_id: i64, clip: &FoundClip) -> Result<()> {
 }
 
 /// Marks a song to be added with this clip, or as a duplicate if the clip is already in the library.
-fn choose(tx: &Transaction, song_id: i64, video_id: &str) -> Result<()> {
+/// A library song gets the clip at once and is done.
+fn choose(tx: &Transaction, song_id: i64, FoundClip { video_id, video, .. }: &FoundClip) -> Result<()> {
+    let waiting: Option<i64> = tx.query_row("SELECT for_track FROM spotify_songs WHERE id = ?1", [song_id], |r| r.get(0))?;
+    if let Some(track) = waiting {
+        return give_video(tx, track, video_id, video);
+    }
     let known: Option<i64> = tx.query_row("SELECT track_id FROM youtube_sources WHERE video_id = ?1", [video_id], |r| r.get(0)).optional()?;
     tx.execute(
         "UPDATE spotify_songs SET video_id = ?2, track_id = ?3, state = CASE WHEN ?3 IS NULL THEN 'add' ELSE 'duplicate' END WHERE id = ?1",

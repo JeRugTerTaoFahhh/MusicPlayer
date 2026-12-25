@@ -17,11 +17,12 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-const MIGRATIONS: [&str; 4] = [
+const MIGRATIONS: [&str; 5] = [
     include_str!("../migrations/001_library.sql"),
     include_str!("../migrations/002_playlists_files_themes.sql"),
     include_str!("../migrations/003_spotify.sql"),
     include_str!("../migrations/004_inbox.sql"),
+    include_str!("../migrations/005_missing_clips.sql"),
 ];
 
 pub struct Db(Connection);
@@ -209,30 +210,7 @@ impl Db {
     /// Gives a song a clip, or another one. The old one is never offered as a new song again.
     pub fn replace_video(&mut self, track_id: i64, video_id: &str, video: &Video) -> Result<()> {
         let tx = self.0.transaction()?;
-        let owner: Option<i64> = tx.query_row("SELECT track_id FROM youtube_sources WHERE video_id = ?1", [video_id], |r| r.get(0)).optional()?;
-        if owner.is_some_and(|other| other != track_id) {
-            return Err(Error::InLibrary);
-        }
-        tx.execute("INSERT OR REPLACE INTO rejected_videos SELECT video_id, ?2 FROM youtube_sources WHERE track_id = ?1", params![track_id, now()])?;
-        let changed = tx.execute(
-            "UPDATE youtube_sources SET video_id = ?2, status = 'ok', category_id = ?3, fetched_at = ?4 WHERE track_id = ?1",
-            params![track_id, video_id, video.category_id, now()],
-        )?;
-        if changed == 0 {
-            // A song without a clip came from Spotify, so it keeps its name.
-            let added = tx.execute(
-                "INSERT INTO youtube_sources (track_id, video_id, category_id, fetched_at, keeps_name)
-                 SELECT id, ?2, ?3, ?4, 1 FROM tracks WHERE id = ?1 AND id NOT IN (SELECT track_id FROM local_files)",
-                params![track_id, video_id, video.category_id, now()],
-            )?;
-            if added == 0 {
-                return Err(Error::NotFound);
-            }
-        }
-        for table in ["rejected_videos", "inbox_items"] {
-            tx.execute(&format!("DELETE FROM {table} WHERE video_id = ?1"), [video_id])?;
-        }
-        name_after_video(&tx, video_id, video)?;
+        give_video(&tx, track_id, video_id, video)?;
         Ok(tx.commit()?)
     }
 
@@ -549,6 +527,35 @@ struct NewVideo<'a> {
     duration_ms: Option<i64>,
     category_id: Option<i64>,
     fetched_at: i64,
+}
+
+fn give_video(tx: &Transaction, track_id: i64, video_id: &str, video: &Video) -> Result<()> {
+    let owner: Option<i64> = tx.query_row("SELECT track_id FROM youtube_sources WHERE video_id = ?1", [video_id], |r| r.get(0)).optional()?;
+    if owner.is_some_and(|other| other != track_id) {
+        return Err(Error::InLibrary);
+    }
+    tx.execute("INSERT OR REPLACE INTO rejected_videos SELECT video_id, ?2 FROM youtube_sources WHERE track_id = ?1", params![track_id, now()])?;
+    let changed = tx.execute(
+        "UPDATE youtube_sources SET video_id = ?2, status = 'ok', category_id = ?3, fetched_at = ?4 WHERE track_id = ?1",
+        params![track_id, video_id, video.category_id, now()],
+    )?;
+    if changed == 0 {
+        // A song without a clip came from Spotify, so it keeps its name.
+        let added = tx.execute(
+            "INSERT INTO youtube_sources (track_id, video_id, category_id, fetched_at, keeps_name)
+             SELECT id, ?2, ?3, ?4, 1 FROM tracks WHERE id = ?1 AND id NOT IN (SELECT track_id FROM local_files)",
+            params![track_id, video_id, video.category_id, now()],
+        )?;
+        if added == 0 {
+            return Err(Error::NotFound);
+        }
+    }
+    for table in ["rejected_videos", "inbox_items"] {
+        tx.execute(&format!("DELETE FROM {table} WHERE video_id = ?1"), [video_id])?;
+    }
+    // It no longer has to be looked for.
+    tx.execute("DELETE FROM spotify_songs WHERE for_track = ?1", [track_id])?;
+    name_after_video(tx, video_id, video)
 }
 
 /// Songs from Spotify keep their own name.

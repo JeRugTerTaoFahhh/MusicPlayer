@@ -89,9 +89,11 @@ function Ask({ song, busy, onAnswer }: { song: Question; busy: boolean; onAnswer
   );
 }
 
-/** Asks about one uncertain Spotify song at a time. */
+/** Asks about one uncertain song at a time. */
 export function Review() {
   const waiting = useStore((s) => s.spotify?.review ?? 0);
+  const importing = useStore((s) => (s.spotify?.imported ?? 0) > 0);
+  const unfinished = useStore((s) => s.spotify !== null);
   const [songs, setSongs] = useState<Question[] | null>(null);
   const [answered, setAnswered] = useState<Question[]>([]);
   const [busy, setBusy] = useState(false);
@@ -115,14 +117,15 @@ export function Review() {
 
   const answer = (given: Answer) =>
     attempt(async () => {
-      await actions.answerSpotify(song!.id, given);
+      await actions.answerSpotify(song!, given);
       setSongs(songs!.slice(1));
-      setAnswered([...answered, song!]);
+      // A library song has its clip at once, so only skipping it can be taken back.
+      if (song!.forTrack === null || given.kind === "skip") setAnswered([...answered, song!]);
     });
   const undo = () =>
     attempt(async () => {
       const last = answered.at(-1)!;
-      await actions.answerSpotify(last.id, { kind: "undo" });
+      await actions.answerSpotify(last, { kind: "undo" });
       setSongs([last, ...songs!]);
       setAnswered(answered.slice(0, -1));
     });
@@ -134,13 +137,13 @@ export function Review() {
         {songs?.length === 0 && waiting === 0 && (
           <div>
             <h2>ตรวจครบแล้ว</h2>
-            <p>ขั้นต่อไปคือเพิ่มเพลงที่เลือกไว้เข้าคลัง</p>
-            <Button primary className="mt-3" onClick={() => actions.openTask("spotify")}>ไปต่อ</Button>
+            {importing && <p>ขั้นต่อไปคือเพิ่มเพลงที่เลือกไว้เข้าคลัง</p>}
+            <Button primary className="mt-3" onClick={() => actions.openTask(unfinished ? "spotify" : null)}>{unfinished ? "ไปต่อ" : "กลับไปคลัง"}</Button>
           </div>
         )}
         <p role="alert" className={problem ? "text-warning" : "sr-only"}>{problem}</p>
         <div className="flex flex-wrap gap-3">
-          {song && <Button disabled={busy} onClick={() => answer({ kind: "skip" })}>ไม่เอาเพลงนี้</Button>}
+          {song && <Button disabled={busy} onClick={() => answer({ kind: "skip" })}>{song.forTrack === null ? "ไม่เอาเพลงนี้" : "ข้ามเพลงนี้"}</Button>}
           {song && songs!.length > 1 && <Button disabled={busy} onClick={() => setSongs([...songs!.slice(1), song])}>ไว้ทีหลัง</Button>}
           {answered.length > 0 && <Button disabled={busy} onClick={undo}>ย้อนเพลงก่อน</Button>}
         </div>

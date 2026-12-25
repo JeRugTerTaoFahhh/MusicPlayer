@@ -9,7 +9,7 @@ const COMMANDS: &[&str] = &[
     "backup_latest", "backup_export", "backup_pick", "backup_restore",
     "set_theme", "set_api_key", "delete_api_key", "import_start", "import_resume", "import_commit",
     "import_cancel", "import_list", "spotify_pick", "spotify_compare", "spotify_summary", "spotify_search",
-    "spotify_stop", "spotify_questions", "spotify_answer", "spotify_commit", "spotify_cancel",
+    "find_missing_clips", "spotify_stop", "spotify_questions", "spotify_answer", "spotify_commit", "spotify_cancel",
     "inbox_keep", "inbox_reject", "inbox_sync", "set_capture", "set_add_at_once", "set_inbox_playlist",
     "pair_extension",
 ];

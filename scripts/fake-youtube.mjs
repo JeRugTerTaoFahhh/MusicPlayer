@@ -13,6 +13,7 @@ const found = {
   "ฝนทดสอบ": [["TLkA0RELQ1g", "ฝนทดสอบ (Live)", "วงทดสอบ", "PT3M20S"], ["aqz-KE-bpKQ", "วงทดสอบ - ฝนทดสอบ [Official MV]", "วงทดสอบ Official", "PT3M22S"]],
   "ลมทดสอบ": [["eRsGyueVLvQ", "ลมทดสอบ - วงทดสอบ (Cover by ใครสักคน)", "ใครสักคน", "PT3M20S"], ["R6MlUcmOul8", "วงทดสอบ - ลมทดสอบ [Official MV]", "วงทดสอบ Official", "PT4M10S"]],
   "Test Song": [["SkVqJ1SGeL0", "The Testers - Test Song (Official Audio)", "The Testers", "PT3M20S"]],
+  "แสงจันทร์": [["M7lc1UVf-VE", "วงทดสอบ - แสงจันทร์ [Official MV]", "วงทดสอบ Official", "PT3M20S"]],
   // Other clips for the video that cannot play. The second is already in PLtest.
   "ปั๊มน้ำมัน 2": [["WhWc3b3KhnY", "เพลงทดสอบ ที่ปั๊มน้ำมัน 2 (Live)", "ช่องทดสอบ", "PT5M02S"], ["Z4C82eyhwgU", "เพลงทดสอบ ที่ปั๊มน้ำมัน 2", "ช่องทดสอบ", "PT3M42S"], ["_cMxraX_5RE", "เพลงทดสอบ ที่ปั๊มน้ำมัน 2 [Official MV]", "ช่องทดสอบ", "PT3M42S"]],
 };
